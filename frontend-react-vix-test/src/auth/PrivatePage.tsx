@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useZResetAllStates } from "../stores/useZResetAllStates";
 import { FullPage } from "../components/Skeletons/FullPage";
 import { useEffect, useState } from "react";
+import { useZUserProfile } from "../stores/useZUserProfile";
 
 interface IProps {
   children: React.ReactNode;
@@ -19,27 +20,35 @@ export const PrivatePage = ({
   const [isChecking, setIsChecking] = useState(true);
   const { resetAllStates } = useZResetAllStates();
   const navigate = useNavigate();
+  const { idUser, token, role } = useZUserProfile();
 
   useEffect(() => {
-    switch (true) {
-      // case !idUser:
-      //   resetAllStates();
-      //   navigate("/login");
-      //   break;
-      // case onlyAdmin && role !== "admin":
-      //   navigate(-1);
-      //   break;
-      // case onlyManagerOrAdmin && role !== "admin" && role !== "manager":
-      //   navigate(-1);
-      //   break;
-
-      default:
-        setIsChecking(false);
-        break;
+    // Se não tem token ou idUser, reseta e vai pro login
+    if (!idUser || !token) {
+      resetAllStates();
+      navigate("/login");
+      return;
     }
-  }, []);
 
-  // if (!idUser) return <FullPage />;
+    // Verifica permissões
+    if (onlyAdmin && role !== "admin") {
+      navigate(-1);
+      return;
+    }
+
+    if (onlyManagerOrAdmin && role !== "admin" && role !== "manager") {
+      navigate(-1);
+      return;
+    }
+
+    // Tudo OK, pode mostrar a página
+    setIsChecking(false);
+  }, [idUser, token, role, onlyAdmin, onlyManagerOrAdmin, navigate]);
+  // IMPORTANTE: resetAllStates NÃO está no array de dependências para evitar loop
+
+  if (!idUser || !token) {
+    return <FullPage />;
+  }
 
   if (isChecking) {
     return <FullPage />;
